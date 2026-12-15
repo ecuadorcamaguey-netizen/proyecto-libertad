@@ -3185,7 +3185,147 @@ function ejecutarClausuraYBloqueoFuerte() {
 </script>
 
 
+                     
 
+<!-- ACCESOS OPERATIVOS CON BILLETERA INTEGRADA -->
+<div style="margin-top:20px; text-align:left; width:85%; font-family: monospace;">
+    
+    <!-- VISOR DE SALDO LTC INTERNO -->
+    <div style="background: rgba(0,0,0,0.6); border: 1px solid #345d9d; padding: 8px; margin-bottom: 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <span style="color:#aaa; font-size:11px;">BILLETERA LTC:</span> 
+            <strong id="saldo-ltc-grifo" style="color: #345d9d;">0.00000000</strong> <span style="font-size:10px; color:#345d9d;">LTC</span>
+        </div>
+        <span id="estado-wallet-badge" style="font-size: 9px; padding: 2px 5px; background: #222; color: #aaa; border-radius: 3px;">SIN VINCULAR</span>
+    </div>
+
+    <!-- ENLACE QUE DESPLIEGA LA BILLETERA -->
+    <a href="#" onclick="togglePanelBilleteraLTC(); return false;" style="color:#fff; text-decoration:none; display:block; margin-bottom: 8px;">
+        > ACCESO BILLETERA LTC [⚙]
+    </a>
+
+    <!-- SUB-PANEL DESPLEGABLE DE BILLETERA Y RETIROS -->
+    <div id="subpanel-billetera-ltc" style="display: none; background: rgba(10, 15, 25, 0.95); border: 1px solid #345d9d; padding: 12px; margin-bottom: 12px; border-radius: 4px;">
+        <p style="font-size: 11px; color: #14F195; margin: 0 0 8px 0;">[ TERMINAL DE TRANSFERENCIA LITECOIN ]</p>
+        
+        <label style="font-size: 10px; color: #aaa; display: block; margin-bottom: 4px;">DIRECCIÓN DE DESTINO (L / M / ltc1):</label>
+        <input type="text" id="input-direccion-ltc" placeholder="Ej: ltc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh" style="width: 100%; box-sizing: border-box; background: #000; border: 1px solid #444; color: #14F195; padding: 6px; font-family: monospace; font-size: 11px; margin-bottom: 8px;">
+        
+        <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+            <button onclick="guardarBilleteraLTC()" style="flex: 1; background: #345d9d; color: #fff; border: none; padding: 6px; font-family: inherit; font-size: 10px; font-weight: bold; cursor: pointer;">
+                VINCULAR WALLET
+            </button>
+            <button onclick="solicitarTransferenciaLTC()" style="flex: 1; background: #14F195; color: #000; border: none; padding: 6px; font-family: inherit; font-size: 10px; font-weight: bold; cursor: pointer;">
+                TRANSFERIR SALDO 🚀
+            </button>
+        </div>
+
+        <div id="info-retiro-ltc" style="font-size: 10px; color: #888; border-top: 1px solid #222; padding-top: 6px;">
+            Mínimo de transferencia: <strong style="color: #fff;">0.00500000 LTC</strong><br>
+            Red: Litecoin Mainnet (Procesamiento vía Nodo Termux)
+        </div>
+    </div>
+    
+    <!-- BOTÓN DEL GRIFO CON ESTILO DE ENLACE -->
+    <a href="#" id="btn-activar-grifo" onclick="ejecutarGrifoBonoLTC(); return false;" style="color:#14F195; text-decoration:none; display:block;">
+        > ACTIVAR GRIFO DE BONO <span id="tiempo-espera-grifo" style="color:#ff3333; font-size:11px; margin-left:5px;"></span>
+    </a>
+
+    <!-- BOTÓN TÁCTICO PARA CERRAR SESIÓN -->
+    <div style="margin-top: 15px; border-top: 1px dashed #333; padding-top: 10px; text-align: center;">
+        <button onclick="cerrarSesionProtocolo()" style="background: #220000; color: #ff3333; border: 1px solid #ff3333; padding: 5px 10px; font-family: inherit; font-size: 11px; font-weight: bold; cursor: pointer; text-transform: uppercase; border-radius: 4px; width: 100%;">
+            🚨 CERRAR PROTOCOLO Y BORRAR PERFIL
+        </button>
+    </div>
+</div>
+
+   <script>                  
+// 🔓 DESPLEGAR / OCULTAR TERMINAL DE BILLETERA LTC
+function togglePanelBilleteraLTC() {
+    if (!localStorage.getItem("operador_id_name")) {
+        alert("🔒 ACCESO DENEGADO:\n\nInicia el protocolo con tu Código Alpha antes de abrir la billetera.");
+        return;
+    }
+
+    const panel = document.getElementById("subpanel-billetera-ltc");
+    const inputDir = document.getElementById("input-direccion-ltc");
+    
+    if (panel.style.display === "none") {
+        panel.style.display = "block";
+        const walletGuardada = localStorage.getItem("ltc_wallet_visitante");
+        if (walletGuardada && inputDir) {
+            inputDir.value = walletGuardada;
+        }
+    } else {
+        panel.style.display = "none";
+    }
+}
+
+// 💾 VALIDAR Y GUARDAR DIRECCIÓN LITECOIN DEL VISITANTE
+function guardarBilleteraLTC() {
+    const inputDir = document.getElementById("input-direccion-ltc");
+    const direccion = inputDir.value.trim();
+
+    // Validación de formato estándar de Litecoin (Legacy L, SegWit M, Native SegWit ltc1)
+    const regexLTC = /^(L|M)[a-km-zA-HJ-NP-Z1-9]{26,33}$|^ltc1[a-z0-9]{39,59}$/;
+
+    if (!regexLTC.test(direccion)) {
+        alert("❌ DIRECCIÓN INVÁLIDA:\n\nIngresa una dirección Litecoin (LTC) válida que comience con 'L', 'M' o 'ltc1'.");
+        return;
+    }
+
+    localStorage.setItem("ltc_wallet_visitante", direccion);
+    actualizarEstadoBadgeWallet();
+    alert("🟢 BILLETERA ENLAZADA:\n\nDirección LTC verificada y guardada en tu sesión táctica.");
+}
+
+// 🚀 SOLICITAR TRANSFERENCIA HACIA EL NODO EN TERMUX
+function solicitarTransferenciaLTC() {
+    const operador = localStorage.getItem("operador_id_name");
+    const wallet = localStorage.getItem("ltc_wallet_visitante");
+    const saldo = parseFloat(localStorage.getItem("ltc_saldo_acumulado") || "0");
+    const MINIMO_RETIRO = 0.00500000;
+
+    if (!wallet) {
+        alert("⚠ SIN BILLETERA:\n\nPrimero vincula y guarda tu dirección LTC.");
+        return;
+    }
+
+    if (saldo < MINIMO_RETIRO) {
+        alert(`⏳ SALDO INSUFICIENTE:\n\nTienes ${saldo.toFixed(8)} LTC.\nEl mínimo para ejecutar una transferencia en red es de ${MINIMO_RETIRO.toFixed(8)} LTC.`);
+        return;
+    }
+
+    // Generar hash único de orden de pago para procesar en Termux
+    const idOrden = "TX-" + Date.now().toString(36).toUpperCase();
+    const montoTransferir = saldo.toFixed(8);
+
+    // Descontar saldo local tras generar la orden
+    localStorage.setItem("ltc_saldo_acumulado", "0.00000000");
+    const visorSaldo = document.getElementById("saldo-ltc-grifo");
+    if (visorSaldo) visorSaldo.innerHTML = "0.00000000";
+
+    const payloadTermux = `ORDEN_LTC|${idOrden}|OP:${operador}|DEST:${wallet}|MONTO:${montoTransferir}`;
+
+    alert(`⚡ ORDEN DE TRANSFERENCIA GENERADA\n\nID Orden: ${idOrden}\nDestino: ${wallet}\nMonto: ${montoTransferir} LTC\n\nCopia este código o envíalo al canal de soporte para despacho desde el nodo.`);
+
+    // Opcional: Copiar automáticamente la orden al portapapeles
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(payloadTermux);
+    }
+}
+
+// 🔄 ACTUALIZAR ETIQUETA DE ESTADO AL CARGAR LA PÁGINA
+function actualizarEstadoBadgeWallet() {
+    const badge = document.getElementById("estado-wallet-badge");
+    const wallet = localStorage.getItem("ltc_wallet_visitante");
+    if (badge && wallet) {
+        badge.innerHTML = "ENLAZADA ✔";
+        badge.style.background = "#112200";
+        badge.style.color = "#14F195";
+    }
+}
+    </script>
                      
 <!--- ========================================== --->
 <!--- NUEVA ÁREA PRIVADA EXCLUSIVA TITÁN-GUARD CON CARGA LOCAL --->
